@@ -53,8 +53,9 @@ enum ScreenSharingShortcut {
     static let keys = CueDeskShortcut.sharing.display
 }
 
+/// Registers discrete key combinations without observing general keyboard input.
 @MainActor final class GlobalShortcuts {
-    private static let signature: OSType = 0x43554544
+    private static let signature: OSType = 0x43554544 // CUED
     private let action: (CueDeskShortcut) -> Void
     private var handler: EventHandlerRef?
     private var hotKeys: [CueDeskShortcut: EventHotKeyRef] = [:]

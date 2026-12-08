@@ -5,6 +5,7 @@ extension Notification.Name {
     static let stopPracticeVoiceInput = Notification.Name("CueDesk.stopPracticeVoiceInput")
 }
 
+/// A microphone connection scoped to one draft in a mock interview.
 @MainActor
 final class PracticeVoiceInput: ObservableObject {
     enum State {
@@ -146,6 +147,7 @@ final class PracticeVoiceInput: ObservableObject {
     }
 
     private func finishAfterCommits(token: UUID) {
+        // A VAD commit from buffered audio can arrive just before the final manual commit.
         settle?.cancel()
         settle = Task { [weak self, timing] in
             try? await Task.sleep(for: timing.settle)
@@ -169,6 +171,7 @@ final class PracticeVoiceInput: ObservableObject {
                     return
                 }
 
+                // Flush the last phrase after the microphone stream and its queued packets end.
                 sentCommit = true
                 let silence = Data(count: AudioPacket.packetSize)
                 try await SessionWire.send([

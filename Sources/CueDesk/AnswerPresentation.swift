@@ -33,6 +33,7 @@ struct AnswerNote: Equatable {
     func source(in sources: [CandidateEvidenceSource]) -> String? {
         guard kind == .evidence else { return nil }
         var excerpt = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Accept a quoted excerpt before the optional explanation of which claim it supports.
         for (open, close) in [("“", "”"), ("\"", "\""), ("[", "]")] where excerpt.hasPrefix(open) {
             let rest = excerpt.dropFirst()
             if let end = rest.firstIndex(where: { String($0) == close }) { excerpt = String(rest[..<end]); break }
@@ -113,6 +114,7 @@ struct AnswerPresentation {
     }
 
     private static func firstSentence(_ value: String) -> String {
+        // Tokenizer accounts for abbreviations and decimals common in technical answers.
         let text = value as NSString
         var first = text as String
         text.enumerateSubstrings(in: NSRange(location: 0, length: text.length), options: .bySentences) { sentence, _, _, stop in

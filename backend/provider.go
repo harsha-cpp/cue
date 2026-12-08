@@ -116,6 +116,7 @@ func providerStatus(status int, retryAfter string) error {
 
 func retryAfterMillis(header string, now time.Time) int64 {
 	header = strings.TrimSpace(header)
+	// A day is already beyond the app's automatic recovery window.
 	const maximum = 24 * time.Hour
 	if seconds, err := strconv.ParseUint(header, 10, 64); err == nil {
 		return int64(min(seconds, uint64(maximum/time.Second))) * 1000
@@ -202,6 +203,7 @@ func (p *provider) agentID(ctx context.Context, key, rejected string) (string, e
 		p.agent = id
 		return id, nil
 	}
+	// Use legacy preferences only for initial discovery.
 	if rejected == "" {
 		if id := p.legacyAgent(ctx); validID.MatchString(id) {
 			p.agent = id

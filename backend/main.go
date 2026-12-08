@@ -1,3 +1,4 @@
+// CueDesk backend owns provider authentication and relays both live WebSockets.
 package main
 
 import (
@@ -34,6 +35,8 @@ const (
 	silentPacketGap = 100 * time.Millisecond
 )
 
+// A 100 ms packet of 16 kHz, 16-bit mono PCM for gaps when Core Audio stops
+// delivering callbacks. The client never sees these packets as captured speech.
 var silentAudioPacket = relayFrame{
 	kind: websocket.TextMessage,
 	data: []byte(`{"message_type":"input_audio_chunk","sample_rate":16000,"audio_base_64":"` +
@@ -159,6 +162,7 @@ func relayHandler(token string, dial dialService, pingInterval, pongTimeout time
 				case <-relay.Done():
 					return
 				default:
+					// A live connection is no longer useful once its audio queue is stale.
 					return
 				}
 			}
@@ -171,6 +175,7 @@ func relayHandler(token string, dial dialService, pingInterval, pongTimeout time
 			fireworks.serve(relay, client, incoming)
 			return
 		}
+		// Watch the local socket while dialing so Pause/Stop cancels pending upstream work.
 		dialContext, cancelDial := context.WithTimeout(relay, 15*time.Second)
 		up, err := dial(dialContext, r.URL.Path, transcription)
 		cancelDial()
@@ -185,6 +190,7 @@ func relayHandler(token string, dial dialService, pingInterval, pongTimeout time
 		var pings <-chan time.Time
 		var transcriptionReady chan struct{}
 		if isTranscription {
+			// Pongs and incoming messages prove liveness even when there is no speech.
 			if err := up.SetReadDeadline(time.Now().Add(pongTimeout)); err != nil {
 				return
 			}
@@ -264,6 +270,7 @@ func relayHandler(token string, dial dialService, pingInterval, pongTimeout time
 			return writeFrame(client, relayFrame{kind, data}, 10*time.Second)
 		})
 		<-relay.Done()
+		// Closing both peers wakes blocked socket reads and writes.
 		up.Close()
 		client.Close()
 		<-finished
@@ -297,6 +304,7 @@ func run() error {
 		Handler:           relayHandler(token, p.dial, 7*time.Second, 20*time.Second, p.fireworks),
 		ReadHeaderTimeout: 4 * time.Second, MaxHeaderBytes: 8192,
 	}
+	// This handshake travels over an inherited, private pipe. stdout is reserved for it.
 	if err := json.NewEncoder(os.Stdout).Encode(map[string]any{"port": listener.Addr().(*net.TCPAddr).Port, "token": token}); err != nil {
 		return err
 	}

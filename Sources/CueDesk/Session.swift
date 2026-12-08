@@ -108,7 +108,9 @@ struct TranscriptionActivity {
         if case .interrupted = card.status { return true }
         return false
     }
+    /// The call app Automatic would capture right now, refreshed with `sources`.
     @Published private(set) var detectedSource: AudioSource?
+    /// The source this session is capturing, once it has started.
     @Published private(set) var activeSource: AudioSource?
     var isAutomaticSource: Bool { sourceID == AudioSource.automaticID }
     var captureScope: String? {
@@ -483,6 +485,7 @@ struct TranscriptionActivity {
                 if automatic, current == nil || isSilent,
                    let detected = CallAppDetection.choose(from: available, playing: isPlaying),
                    detected.id != previous.id, current == nil || isPlaying(detected) {
+                    // The first pick went quiet while another call app plays, or it closed.
                     current = detected
                 }
                 guard let current else {
@@ -514,6 +517,7 @@ struct TranscriptionActivity {
         guard questionRepeatReady, !questionRepeatFinishing else { return }
         questionRepeatFinishing = true
         repeatFinish = Task {
+            // Let the configured voice-activity detector commit the last spoken phrase.
             try? await Task.sleep(for: .milliseconds(950))
             guard !Task.isCancelled, phase == .listening, repeatingQuestionFromMicrophone else { return }
             let finalFragments = repeatPartial.isEmpty || repeatFragments.last == repeatPartial
@@ -553,6 +557,7 @@ struct TranscriptionActivity {
         }
         candidateReader = Task {
             do {
+                // A separate authenticated connection keeps the candidate voice out of live question detection.
                 let socket = try await openTranscription(TranscriptionVocabulary.keyterms(context.vocabulary),
                                                          transcriptionLanguage)
                 guard candidateEpoch == token, !Task.isCancelled else { socket.cancel(); return }

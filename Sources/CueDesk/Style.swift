@@ -117,6 +117,7 @@ struct Notice: View {
     }
 }
 
+/// Lets a custom header move its window, since the live panel hides the system title bar.
 struct WindowDragArea: NSViewRepresentable {
     final class DragView: NSView {
         override var mouseDownCanMoveWindow: Bool { true }
@@ -127,6 +128,7 @@ struct WindowDragArea: NSViewRepresentable {
     func updateNSView(_ nsView: NSView, context: Context) {}
 }
 
+/// A grouped surface for the home screen.
 struct Card<Content: View>: View {
     var padding: CGFloat = 14
     @ViewBuilder let content: Content
@@ -154,6 +156,7 @@ struct SectionLabel: View {
     }
 }
 
+/// The one primary action on the home screen.
 struct StartButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
 
@@ -171,6 +174,7 @@ struct StartButtonStyle: ButtonStyle {
     }
 }
 
+/// A small capsule label for state such as Sample or On demand.
 struct Chip: View {
     let text: String
     var tint: Color = .secondary
@@ -184,6 +188,7 @@ struct Chip: View {
     }
 }
 
+/// A compact tappable tile for secondary tools.
 struct ToolTile: View {
     let title: String
     let symbol: String

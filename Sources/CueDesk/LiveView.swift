@@ -2,6 +2,8 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
+/// The live interview panel: one running feed of questions and answers, newest at the bottom.
+/// The answer being written scrolls to the top of the panel so it reads from its first line.
 struct LiveView: View {
     @ObservedObject var session: Session
     var showSetup: () -> Void = {}
@@ -29,6 +31,7 @@ struct LiveView: View {
     private var live: Bool { session.phase == .listening }
     private var manual: Bool { session.generationMode == .manual }
     private var audioSession: Bool { !session.isWritten && !session.isSample }
+    /// The card the feed follows: the answer being written, otherwise the newest question.
     private var focusID: UUID? { session.writingCardID ?? session.cards.last?.id }
     private var canImportPrompt: Bool { live && captureTask == nil && !importingImage }
     private var canSubmit: Bool { live && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -62,6 +65,7 @@ struct LiveView: View {
         }
     }
 
+    // MARK: Top bar
 
     private var topBar: some View {
         HStack(spacing: 8) {
@@ -195,6 +199,7 @@ struct LiveView: View {
         .background(Color.workspaceAccent.opacity(0.08))
     }
 
+    // MARK: Feed
 
     private var feed: some View {
         GeometryReader { outer in
@@ -214,6 +219,7 @@ struct LiveView: View {
                                     retry: { session.retryAnswer(id: card.id) },
                                     edit: { session.editQuestion(id: card.id, text: $0) },
                                     refine: { session.refineAnswer(id: card.id, instruction: $0) })
+                                // The last card fills the panel so a new question can scroll to the top.
                                 .frame(minHeight: card.id == session.cards.last?.id ? max(viewport - 8, 0) : nil,
                                        alignment: .top)
                                 .background {
@@ -230,6 +236,7 @@ struct LiveView: View {
                 }
                 .coordinateSpace(.named(Self.feedSpace))
                 .onPreferenceChange(FocusFrameKey.self) { frame in
+                    // Only the reader's own scrolling changes whether the feed follows new answers.
                     guard scrollIntent.isRecent else { return }
                     following = frame.maxY > 56 && frame.minY < viewport - 56
                 }
@@ -243,10 +250,12 @@ struct LiveView: View {
                     withAnimation(.snappy(duration: 0.32)) { proxy.scrollTo(focusID, anchor: .top) }
                 }
                 .onChange(of: viewport) {
+                    // The last card's height depends on the viewport, so anchor again after a resize.
                     guard following, let focusID else { return }
                     proxy.scrollTo(focusID, anchor: .top)
                 }
                 .onAppear {
+                    // Wait one pass so the last card has its full height before anchoring to it.
                     DispatchQueue.main.async {
                         if following, let focusID { proxy.scrollTo(focusID, anchor: .top) }
                     }
@@ -275,6 +284,7 @@ struct LiveView: View {
             session.context.stories.map { CandidateEvidenceSource(name: $0.title, text: $0.evidenceText) }
     }
 
+    // MARK: Empty state
 
     private var emptyState: some View {
         let (title, detail): (String, String) = switch session.phase {
@@ -310,6 +320,7 @@ struct LiveView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    // MARK: Bottom
 
     @ViewBuilder private var notices: some View {
         if session.phase == .paused && !session.cards.isEmpty {
@@ -444,6 +455,7 @@ struct LiveView: View {
         .padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 10)
     }
 
+    /// Hidden buttons that give the panel its keyboard shortcuts.
     private var shortcuts: some View {
         ZStack {
             Button("Ask a question") { focusInput() }.keyboardShortcut("n")
@@ -458,6 +470,7 @@ struct LiveView: View {
         .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
     }
 
+    // MARK: Actions
 
     private func focusInput() {
         guard live else { return }
@@ -535,6 +548,7 @@ struct LiveView: View {
     }
 }
 
+// MARK: - Question and answer
 
 private struct QAEntry: View {
     let card: AnswerCard
@@ -710,6 +724,7 @@ private struct ActionChip: View {
     }
 }
 
+// MARK: - Transcript
 
 private struct TranscriptPanel: View {
     @ObservedObject var session: Session
@@ -775,6 +790,7 @@ private enum TranscriptSpeaker: String, CaseIterable, Identifiable {
     var id: Self { self }
 }
 
+// MARK: - Scroll tracking
 
 private struct FocusFrameKey: PreferenceKey {
     static let defaultValue: CGRect = .zero
@@ -784,6 +800,7 @@ private struct FocusFrameKey: PreferenceKey {
     }
 }
 
+/// Notes when the reader scrolls the panel, so growing answers never count as the reader leaving the latest one.
 @MainActor private final class ScrollIntent: ObservableObject {
     private var lastScroll = Date.distantPast
     private var monitor: Any?

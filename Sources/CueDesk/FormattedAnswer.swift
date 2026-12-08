@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 
+/// Reading sizes for live answers. Large is the default so answers read at a glance during a call.
 enum AnswerTextSize: String, CaseIterable, Identifiable {
     case regular = "Regular"
     case large = "Large"
@@ -34,6 +35,7 @@ struct AnswerBody: View, Equatable {
             ForEach(blocks.indices, id: \.self) { index in
                 switch blocks[index] {
                 case .opening(let text):
+                    // The line to say first: largest and strongest on the card.
                     prose(text, spacing: size.opening * 0.22)
                         .font(.system(size: size.opening, weight: .semibold))
                         .foregroundStyle(.primary)

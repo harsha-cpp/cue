@@ -1,5 +1,7 @@
 import Foundation
 
+/// Chooses the app carrying the interview when the audio source is Automatic.
+/// It never picks All system audio on its own: that capture stays an explicit choice.
 enum CallAppDetection {
     enum Kind: Int { case other = 0, browser = 1, call = 2 }
 
@@ -10,6 +12,7 @@ enum CallAppDetection {
         "net.whatsapp.WhatsApp", "desktop.WhatsApp", "ru.keepcoder.Telegram", "com.tdesktop.Telegram",
         "com.logmein.GoToMeeting", "com.bluejeansnet.Blue", "com.ringcentral.glip", "com.lark.video"
     ]
+    // Installed web apps, such as Google Meet added from Chrome, get bundle IDs under their browser.
     private static let callAppPrefixes = ["com.google.Chrome.app.", "com.microsoft.edgemac.app.", "com.brave.Browser.app."]
     private static let browsers: Set<String> = [
         "com.google.Chrome", "com.google.Chrome.beta", "com.google.Chrome.dev", "com.google.Chrome.canary",
@@ -17,6 +20,7 @@ enum CallAppDetection {
         "company.thebrowser.dia", "com.microsoft.edgemac", "org.mozilla.firefox", "com.brave.Browser",
         "com.operasoftware.Opera", "com.vivaldi.Vivaldi", "app.zen-browser.zen", "org.chromium.Chromium"
     ]
+    // Media players can be loud, but they never carry the call.
     private static let ignored: Set<String> = [
         "com.apple.Music", "com.spotify.client", "com.apple.TV", "com.apple.podcasts", "org.videolan.vlc",
         "com.apple.QuickTimePlayerX", "com.apple.iBooksX", "com.colliderli.iina", "tv.plex.desktop"
@@ -28,6 +32,8 @@ enum CallAppDetection {
         return .other
     }
 
+    /// Returns the likeliest interview source, or nil when no call app or browser is available.
+    /// Apps that are playing audio rank first, then call apps, then browsers.
     static func choose(from sources: [AudioSource], playing: (AudioSource) -> Bool) -> AudioSource? {
         let ranked = sources.compactMap { source -> (source: AudioSource, score: Int)? in
             guard source.id != AudioSource.system.id, source.id != AudioSource.automaticID,

@@ -38,6 +38,7 @@ struct MenuBarView: View {
                 LiveView(session: session, showSetup: { router.screen = .setup },
                          hideForScreenSharing: hideForScreenSharing, beginScreenSelection: beginScreenSelection,
                          registeredShortcuts: registeredShortcuts)
+                    // The live window's title bar is transparent; its header takes that space.
                     .ignoresSafeArea(.container, edges: .top)
                     .transition(.opacity)
             case .workspace(let page):
@@ -56,6 +57,7 @@ struct MenuBarView: View {
     }
 }
 
+// Drops down from the status item. Non-activating, so the call app keeps focus during a session.
 final class MenuBarPanel: NSPanel {
     private static let setupSize = NSSize(width: 400, height: 600)
     private static let workspaceSize = NSSize(width: 416, height: 600)
@@ -121,6 +123,7 @@ final class MenuBarPanel: NSPanel {
         isMovable = next == .answers
         switch next {
         case .answers:
+            // A resizable window whose title bar is hidden behind the live view's own header.
             styleMask.formUnion([.titled, .resizable, .fullSizeContentView])
             title = "CueDesk Answers"
             titleVisibility = .hidden
@@ -193,6 +196,7 @@ final class MenuBarPanel: NSPanel {
     private var shortcuts: GlobalShortcuts?
     private var hiddenForScreenSharing = false
 
+    // Clicks elsewhere only dismiss the panel while it is a plain setup menu.
     private var dismissible: Bool { session.phase == .idle && !session.preflightActive && router.screen == .setup }
 
     init(checkPanelOnLaunch: Bool) {
@@ -391,6 +395,7 @@ final class MenuBarPanel: NSPanel {
     @objc private func startLive() {
         guard session.phase == .idle else { return }
         session.start()
+        // Without a call to capture, the home screen explains what to do next.
         if session.phase == .idle { showScreen(.setup) }
     }
     @objc private func showAnswers() { if session.phase != .idle { showScreen(.answers) } }
@@ -542,6 +547,7 @@ final class MenuBarPanel: NSPanel {
             dispatchMain()
         }
 
+        // Enter AppKit from synchronous startup so its run loop can service the main queue.
         let app = NSApplication.shared
         let delegate = AppDelegate(checkPanelOnLaunch: arguments.elementsEqual(["--check-panel"]))
         app.delegate = delegate

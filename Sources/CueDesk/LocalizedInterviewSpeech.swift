@@ -82,6 +82,8 @@ struct LocalizedInterviewSpeech {
     private func normalize(_ text: String) -> String {
         let normalized = text.lowercased().replacingOccurrences(of: "’", with: "'")
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        // Removing accents from Latin text tolerates inconsistent STT spelling.
+        // Devanagari vowel marks carry meaning, so Hindi keeps its original marks.
         return foldAccents ? normalized.folding(options: .diacriticInsensitive, locale: nil) : normalized
     }
 

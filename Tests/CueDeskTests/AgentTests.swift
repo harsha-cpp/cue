@@ -3,6 +3,7 @@ import Network
 import XCTest
 @testable import CueDesk
 
+// A loopback peer exercises the actual WebSocket framing and streaming event path.
 private final class AgentPeer {
     let listener: NWListener
     let queue = DispatchQueue(label: "CueDesk.tests.peer")
@@ -340,6 +341,7 @@ final class AgentTests: XCTestCase {
         let preferences = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { preferences.removePersistentDomain(forName: name) }
         preferences.set("*", forKey: "source")
+        // Only system audio is available, so Automatic has no call app to choose.
         let session = Session(capture: CallFixture(), preferences: preferences, discoverSources: { [.system] })
         XCTAssertTrue(session.isAutomaticSource)
         XCTAssertNil(session.detectedSource)

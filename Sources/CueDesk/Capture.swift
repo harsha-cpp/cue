@@ -13,6 +13,7 @@ struct AudioSource: Identifiable, Hashable {
     let name: String
     var processes: [AudioObjectID]
     static let system = AudioSource(id: "*", name: "All system audio", processes: [])
+    /// The saved source value that asks CueDesk to find the call app itself.
     static let automaticID = ""
 }
 

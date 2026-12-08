@@ -41,6 +41,7 @@ struct AudioPacket {
             try Task.checkCancellation()
             if let shouldSend, await !shouldSend(AudioPacket(data: data)) { return false }
             try Task.checkCancellation()
+            // Base64 uses only JSON-safe characters. Avoid a dictionary encode and string copy per packet.
             let message = #"{"message_type":"input_audio_chunk","sample_rate":\#(sampleRate),"audio_base_64":"\#(data.base64EncodedString())"}"#
             try await socket.send(.string(message))
             return true
@@ -48,6 +49,7 @@ struct AudioPacket {
     }
 }
 
+/// Core Audio has variable callback sizes. A fixed packet duration gives the queue a known latency bound.
 struct AudioPacketizer {
     private var pending = Data()
 
@@ -93,6 +95,8 @@ enum TranscriptionVocabulary {
     }
 }
 
+/// Converts the native capture format to the PCM format used by the transcription service.
+/// Each capture callback owns its own converter and uses it from only that audio callback.
 final class PCMConverter {
     private let converter: AVAudioConverter
     private let outputFormat: AVAudioFormat
@@ -133,6 +137,7 @@ final class PCMConverter {
     }
 }
 
+/// Called only by one serial audio source callback. Finishing the continuation is thread-safe.
 final class LivePCMSource: @unchecked Sendable {
     private static let maxQueuedPackets = 8
     let stream: AsyncThrowingStream<Data, Error>

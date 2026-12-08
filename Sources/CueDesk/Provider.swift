@@ -39,6 +39,8 @@ enum SessionWire {
     }
 }
 
+// One prompt per turn. Main-actor state and a socket generation keep late events
+// from a canceled connection out of the current answer.
 @MainActor final class AnswerChannel {
     struct Timing {
         var connection: Duration = .seconds(16)
@@ -118,6 +120,8 @@ enum SessionWire {
     }
 
     func ask(_ prompt: String) {
+        // The app supplies its own bounded turn history. Periodically rotate the
+        // provider's conversation so repeated context does not pile up there.
         if request != nil || completedTurns >= 6 { close() }
         request = Request(pendingPrompt: prompt, ends: ContinuousClock.now.advanced(by: timing.total))
         warm()
@@ -133,6 +137,8 @@ enum SessionWire {
 
     private func flush() async throws {
         guard ready, let current = request, let prompt = current.pendingPrompt, let socket else { return }
+        // Once send starts, delivery is ambiguous on network error. Leave any
+        // retry to the caller so one prompt cannot be sent twice invisibly.
         request?.pendingPrompt = nil
         armDeadline(timing.firstText, message: "The answer service did not start a response. Try again.")
         try await SessionWire.send(["type": "user_message", "id": current.id, "text": prompt], to: socket)
@@ -171,6 +177,9 @@ enum SessionWire {
         if let streamID = current.streamID {
             guard streamID == id, current.streamEvent == event else { return }
         } else {
+            // Realtime Agents omit the request ID on ordinary deltas. Event zero
+            // is a greeting; the next turn can be displayed tentatively until
+            // the final event confirms which user message produced it.
             guard origins != nil || isNext(event) else { return }
             request?.streamID = id
             request?.streamEvent = event

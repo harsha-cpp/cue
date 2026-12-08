@@ -21,7 +21,7 @@ const defaultFireworksModel = "accounts/fireworks/models/glm-5p3-flash"
 
 const (
 	fireworksPromptLimit = 256 << 10
-	fireworksReplyLimit  = 80_000
+	fireworksReplyLimit  = 80_000 // Keep aligned with Swift's AnswerChannel limit.
 	fireworksSSELimit    = 256 << 10
 )
 
@@ -66,6 +66,7 @@ func selectFireworks(answerProvider, savedKey, savedModel string) *fireworksProv
 
 func (p *fireworksProvider) serve(ctx context.Context, client *websocket.Conn, incoming <-chan relayFrame) {
 	if p.key == "" {
+		// The connection is closing after this terminal configuration error.
 		_ = writeFailure(client, failureConfiguration, "Enter a Fireworks API key in Provider settings.", 0)
 		return
 	}
@@ -121,6 +122,7 @@ func (p *fireworksProvider) serve(ctx context.Context, client *websocket.Conn, i
 				})
 				if err != nil {
 					if ctx.Err() == nil {
+						// The client closes this answer channel after an error.
 						_ = writeFireworksFailure(client, err)
 					}
 					return
@@ -224,7 +226,7 @@ func readFireworksResponse(body io.Reader, publish func(string) error) (string, 
 				answer.WriteString(delta)
 			}
 			switch choice.FinishReason {
-			case "":
+			case "": // More deltas follow.
 			case "stop":
 				sawStop = true
 			default:

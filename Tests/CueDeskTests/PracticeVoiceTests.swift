@@ -207,6 +207,7 @@ private final class VoicePeer: @unchecked Sendable {
     private let reply: Reply
     private let listener: NWListener
     private let queue = DispatchQueue(label: "CueDesk.tests.practiceVoice")
+    // Listener and connection callbacks share this serial queue.
     private var connection: NWConnection?
     private var started = false
 

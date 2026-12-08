@@ -1,6 +1,8 @@
 import Foundation
 import Darwin
 
+// The UI receives a random capability for a loopback connection. Only the backend
+// opens the vendor connections. The pipe lifetime ties the helper to this app.
 actor LocalBackend {
     static let shared = LocalBackend(loadConfiguration: { try ProviderConfigurationStore().loadForHelper() })
     private struct Address: Decodable, Sendable { let port: UInt16; let token: String }
@@ -65,6 +67,7 @@ actor LocalBackend {
         if route == "transcription" {
             endpoint.queryItems = [URLQueryItem(name: "language_code", value: language.rawValue)]
                 + keyterms.map { URLQueryItem(name: "keyterms", value: $0) }
+            // Go's query parser interprets an unescaped plus as whitespace.
             endpoint.percentEncodedQuery = endpoint.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         }
         guard let url = endpoint.url else { throw CueError("The interview service address is invalid.") }
@@ -122,9 +125,12 @@ actor LocalBackend {
             var data = try JSONEncoder().encode(configuration)
             data.append(10)
             guard data.count < 4096 else { throw launchError }
+            // Queue the small record while the local read end is open. The pipe
+            // remains open to tie the helper's lifetime to this process.
             try input.fileHandleForWriting.write(contentsOf: data)
         }
         do { try task.run() } catch { throw launchError }
+        // Do not keep duplicate ends in the parent. EOF must reliably stop both peers.
         try? output.fileHandleForWriting.close()
         try? input.fileHandleForReading.close()
         let reader = output.fileHandleForReading

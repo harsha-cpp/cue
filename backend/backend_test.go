@@ -512,6 +512,7 @@ func TestMissingAgentRecovery(t *testing.T) {
 				if tc.legacy {
 					return "old-agent"
 				}
+				// A stale saved ID takes precedence over other legacy preferences.
 				return "unverified-legacy-agent"
 			}
 			path := filepath.Join(p.dir, "agent-id")

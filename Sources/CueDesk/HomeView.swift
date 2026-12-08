@@ -11,6 +11,8 @@ extension Round {
     }
 }
 
+/// The menu bar panel's first screen. Starting a live interview is the one primary action;
+/// preparation and the other tools sit below it.
 struct HomeView: View {
     @ObservedObject var session: Session
     let editDocument: (DocumentSlot) -> Void
@@ -19,6 +21,7 @@ struct HomeView: View {
     var activeProfileName: String?
     var registeredShortcuts: Set<CueDeskShortcut> = []
     @State private var showsOptions = false
+    // Keeps the detected call app current while the panel is open.
     private let detection = Timer.publish(every: 2.5, on: .main, in: .common).autoconnect()
 
     private var idle: Bool { session.phase == .idle }
@@ -67,6 +70,7 @@ struct HomeView: View {
         }
     }
 
+    // MARK: Header
 
     private var header: some View {
         HStack(spacing: 10) {
@@ -99,6 +103,7 @@ struct HomeView: View {
         .frame(height: 54)
     }
 
+    // MARK: Start
 
     private var startSection: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -189,6 +194,7 @@ struct HomeView: View {
         }
     }
 
+    // MARK: Session
 
     private var sessionSection: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -303,6 +309,7 @@ struct HomeView: View {
         }
     }
 
+    // MARK: Prepare
 
     private var prepareSection: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -331,6 +338,7 @@ struct HomeView: View {
         }
     }
 
+    // MARK: Tools
 
     private var toolsSection: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -350,6 +358,7 @@ struct HomeView: View {
         }
     }
 
+    // MARK: Rows
 
     private var divider: some View {
         Rectangle().fill(Color.workspaceDivider.opacity(0.7)).frame(height: 1)

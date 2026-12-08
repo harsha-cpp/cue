@@ -54,6 +54,8 @@ func providerFromLaunch(args []string, owner io.Reader) (*provider, io.Reader, e
 			return config.APIKey
 		}
 		if p.dir != "" && strings.TrimSpace(os.Getenv("ELEVENLABS_API_KEY")) == "" {
+			// A draft for a different account must never replace the current
+			// installation's cached agent. A later save reuses the draft's agent.
 			digest := sha256.Sum256([]byte(config.APIKey))
 			p.dir = filepath.Join(p.dir, "Credentials", hex.EncodeToString(digest[:]))
 			p.legacyAgent = func(context.Context) string { return "" }

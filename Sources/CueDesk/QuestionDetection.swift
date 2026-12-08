@@ -187,6 +187,7 @@ struct QuestionDetection {
         var commit = Commit(id: transcriptID, transcriptIDs: [transcriptID], at: now, sentences: sentences)
         if let latest, now.timeIntervalSince(latest.at) < 0.3, !pending.isEmpty,
            latest.fingerprint.split(separator: " ").count >= 4, fingerprint.hasPrefix(latest.fingerprint + " ") {
+            // Some recognizers emit a short commit and immediately send an expanded replacement.
             let original = pending.removeLast()
             commit.id = original.id
             commit.transcriptIDs = original.transcriptIDs + [transcriptID]
@@ -222,6 +223,7 @@ struct QuestionDetection {
                     if unfinished, InterviewSpeech.classify(join(prefix, sentence, continuation: true), language: language) == .request {
                         kind = .request
                     } else if containsRequest || turnHasRequest {
+                        // One turn can include declarative setup and constraints.
                         kind = .context
                     }
                 }
@@ -234,6 +236,8 @@ struct QuestionDetection {
                         utterance.at.timeIntervalSince(question.askedAt) <= Self.amendmentWindow) {
                         current?.append(sentence, ids: utterance.transcriptIDs)
                     } else if prefix.isEmpty, !containsRequest, InterviewSpeech.isTrailingConstraint(sentence, language: language) {
+                        // A standalone constraint can introduce the first question or amend a recent one.
+                        // After the ownership window, the text remains available in the transcript.
                         if !mergeRequestsInTurn, var question = previousQuestion, current == nil,
                            utterance.at.timeIntervalSince(question.askedAt) <= Self.amendmentWindow {
                             question.append(sentence, ids: utterance.transcriptIDs)

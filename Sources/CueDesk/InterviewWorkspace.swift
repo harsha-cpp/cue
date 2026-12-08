@@ -261,6 +261,7 @@ final class InterviewWorkspace: ObservableObject {
     func removeStory(_ id: UUID, from session: Session) {
         if updateLibrary({ updated in
             updated.stories.removeAll { $0.id == id }
+            // Drop deleted story content from older saved profiles too.
             for index in updated.profiles.indices {
                 updated.profiles[index].context.stories.removeAll { $0.id == id }
             }
@@ -376,6 +377,7 @@ final class InterviewWorkspace: ObservableObject {
         let parent = url.deletingLastPathComponent()
         try manager.createDirectory(at: parent, withIntermediateDirectories: true,
                                     attributes: [.posixPermissions: 0o700])
+        // The lock has its own inode so it remains in place when the library is replaced.
         let lockPath = parent.appending(path: ".\(url.lastPathComponent).lock").path
         let lock = open(lockPath, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0o600)
         let lockError = CueError("CueDesk couldn’t lock the saved profile or story library.")

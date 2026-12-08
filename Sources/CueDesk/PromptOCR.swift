@@ -104,6 +104,7 @@ final class PromptRegionCapture: ObservableObject {
         if status != 0 && !CGPreflightScreenCaptureAccess() {
             throw CueError("Allow screen capture for CueDesk in Privacy & Security, or import a screenshot.")
         }
+        // The native picker leaves no image when Escape cancels a selection.
         return nil
     }
 

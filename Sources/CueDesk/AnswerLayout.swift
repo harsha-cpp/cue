@@ -43,6 +43,7 @@ enum AnswerLayout {
                     code = []
                 }
             } else if code != nil {
+                // A partial closing fence can arrive alone in a streamed chunk.
                 if !(line == "\u{60}" || line == "\u{60}\u{60}") || index != lines.count - 1 { code?.append(raw) }
             } else if line.isEmpty {
                 flushParagraph()
