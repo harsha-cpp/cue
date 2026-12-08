@@ -1,0 +1,40 @@
+name: Verify CueDesk
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: Test and verify the macOS bundle
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Test and vet the Go relay
+        working-directory: backend
+        run: |
+          go test -race ./...
+          go vet ./...
+
+      - name: Test the Swift app and check concurrency
+        run: |
+          swift test
+          swift build -Xswiftc -strict-concurrency=complete -Xswiftc -warnings-as-errors
+
+      - name: Build the signed bundle and check the helper handshake
+        run: |
+          ./build-app.sh "$RUNNER_TEMP/CueDesk.app"
+          "$RUNNER_TEMP/CueDesk.app/Contents/MacOS/CueDesk" --check-backend
