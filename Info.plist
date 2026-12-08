@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>CueDesk</string>
+<key>CFBundleIdentifier</key><string>app.cuedesk.interview</string>
+<key>CFBundleName</key><string>CueDesk</string>
+<key>CFBundleDisplayName</key><string>CueDesk</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.4.0</string>
+<key>CFBundleVersion</key><string>6</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
+<key>LSMinimumSystemVersion</key><string>14.2</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>LSUIElement</key><true/>
+<key>NSAudioCaptureUsageDescription</key><string>CueDesk transcribes the call audio you select and uses it to suggest interview answers.</string>
+<key>NSMicrophoneUsageDescription</key><string>CueDesk transcribes your voice as separate interview context when you enable the microphone.</string>
+<key>NSScreenCaptureUsageDescription</key><string>CueDesk captures the screen area you select and reads the written prompt locally.</string>
+</dict></plist>
